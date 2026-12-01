@@ -5,7 +5,14 @@ import BluetoothManager from "../../bluetooth/BluetoothManager";
 
 const onActionBarButtonPress = () => {
   console.log("ActionBar button pressed");
-  BluetoothManager.getInstance().initiateBluetoothScan();
+  BluetoothManager.getInstance().requestBluetoothPermission().then((granted) => {
+    if (granted) {
+      console.log("Bluetooth permission granted");
+      BluetoothManager.getInstance().initiateBluetoothScan();
+    } else {
+      console.log("Bluetooth permission denied");
+    }
+  });
 };
 
 export default function Index() {
