@@ -1,11 +1,17 @@
 import { StyleSheet } from "react-native";
 import { Screen } from "../../components/Screen";
 import ActionBar from "../../components/build/ActionBar";
+import BluetoothManager from "../../bluetooth/BluetoothManager";
+
+const onActionBarButtonPress = () => {
+  console.log("ActionBar button pressed");
+  BluetoothManager.getInstance().initiateBluetoothScan();
+};
 
 export default function Index() {
   return (
     <Screen>
-      <ActionBar style={styles.actionBar} actionButtonStyle={styles.actionBarButton} buttonTitle="SCAN" />
+      <ActionBar style={styles.actionBar} actionButtonStyle={styles.actionBarButton} buttonTitle="SCAN" onPress={onActionBarButtonPress} />
     </Screen>
   );
 }
