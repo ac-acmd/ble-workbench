@@ -1,13 +1,25 @@
 import { BleManager } from 'react-native-ble-plx';
 
+export interface BluetoothServiceDelegate {
+    onScanStarted: () => void;
+    onScanStopped: () => void;
+    onDeviceDiscovered: (deviceId: string) => void;
+    onConnectionStateChange: (isConnected: boolean) => void;
+    onError: (type: BluetoothErrorType, error: Error) => void;
+}
+
+export enum BluetoothErrorType {
+    SCAN_FAILED = "SCAN_FAILED",
+    CONNECTION_FAILED = "CONNECTION_FAILED",
+    UNKNOWN_ERROR = "UNKNOWN_ERROR"
+};
+
 class BluetoothManager {
+    public delegate?: BluetoothServiceDelegate;
+
     private static instance: BluetoothManager;
     private bleManager: BleManager;
     private bleDevices: any[] = [];
-
-    private constructor() {
-        this.bleManager = new BleManager();
-    }
 
     public static getInstance(): BluetoothManager {
         if (!BluetoothManager.instance) {
@@ -20,19 +32,53 @@ class BluetoothManager {
         return this.bleDevices;
     }
 
-    initiateBluetoothScan = () => {
+    public initiateBluetoothScan = () => {
         console.log("BluetoothScan.ts initiateBluetoothScan called");
         this.bleManager.startDeviceScan(null, null, (error, device) => {
+            if (this.delegate) this.delegate.onScanStarted();
             console.log("BluetoothScan.ts initiateBluetoothScan startDeviceScan called");
             if (error) {
                 console.error("BluetoothScan.ts initiateBluetoothScan startDeviceScan error: ", error);
+                if (this.delegate) {
+                    this.delegate.onError(BluetoothErrorType.SCAN_FAILED, error);
+                    this.bleManager.stopDeviceScan();
+                }
                 return;
             }
             if (device) {
                 console.log("BluetoothScan.ts initiateBluetoothScan startDeviceScan device: ", device);
                 this.bleDevices.push(device);
+                if (this.delegate) this.delegate.onDeviceDiscovered(device.id);
             }
         });
+        const scanTimer = setTimeout(this.handleScanTimeout,10000);
+
+    }
+
+    public connectToDevice = (deviceId: string) => {
+        console.log("BluetoothScan.ts connectToDevice called with deviceId: ", deviceId);
+        this.bleManager.connectToDevice(deviceId)
+            .then(device => {
+                console.log("BluetoothScan.ts connectToDevice successful: ", device);
+            })
+            .catch(error => {
+                if (this.delegate) this.delegate.onError(BluetoothErrorType.CONNECTION_FAILED, error);
+                console.error("BluetoothScan.ts connectToDevice error: ", error);
+            });
+    }
+
+    private constructor() {
+        this.bleManager = new BleManager();
+    }
+    private handleScanTimeout = () => {
+        if (this.bleDevices.length <= 0) {
+            this.bleManager.stopDeviceScan();
+            if (this.delegate) {
+                this.delegate.onError(BluetoothErrorType.SCAN_FAILED, new Error("No devices found during scan."));
+                this.delegate.onScanStopped();
+            }
+        console.log("BluetoothScan.ts initiateBluetoothScan scan stopped due to no devices found");
+        }
     }
 }
 
