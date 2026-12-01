@@ -20,6 +20,9 @@ class BluetoothManager {
     private static instance: BluetoothManager;
     private bleManager: BleManager;
     private bleDevices: any[] = [];
+    private bleConnectedDevice: any = null;
+
+    // MARK: - Singleton Instance
 
     public static getInstance(): BluetoothManager {
         if (!BluetoothManager.instance) {
@@ -27,6 +30,8 @@ class BluetoothManager {
         }
         return BluetoothManager.instance;
     }
+
+    // MARK: - Public Methods
 
     public getBleDevices(): any[] {
         return this.bleDevices;
@@ -51,7 +56,7 @@ class BluetoothManager {
                 if (this.delegate) this.delegate.onDeviceDiscovered(device.id);
             }
         });
-        const scanTimer = setTimeout(this.handleScanTimeout,10000);
+        setTimeout(this.handleScanTimeout,10000);
 
     }
 
@@ -60,6 +65,8 @@ class BluetoothManager {
         this.bleManager.connectToDevice(deviceId)
             .then(device => {
                 console.log("BluetoothScan.ts connectToDevice successful: ", device);
+                this.bleConnectedDevice = device;
+                if (this.delegate) this.delegate.onConnectionStateChange(true);
             })
             .catch(error => {
                 if (this.delegate) this.delegate.onError(BluetoothErrorType.CONNECTION_FAILED, error);
@@ -67,9 +74,12 @@ class BluetoothManager {
             });
     }
 
+    // MARK: - Private Methods
+
     private constructor() {
         this.bleManager = new BleManager();
     }
+    
     private handleScanTimeout = () => {
         if (this.bleDevices.length <= 0) {
             this.bleManager.stopDeviceScan();
